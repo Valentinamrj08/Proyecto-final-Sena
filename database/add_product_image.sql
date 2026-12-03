@@ -1,0 +1,2 @@
+ALTER TABLE productos
+    ADD COLUMN IF NOT EXISTS imagen VARCHAR(255) NULL AFTER descripcion;

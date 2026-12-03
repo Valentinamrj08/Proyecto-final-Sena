@@ -1,0 +1,5 @@
+/.env
+/.env.*
+!/.env.example
+/uploads/productos/*
+!/uploads/productos/.htaccess
