@@ -10,6 +10,9 @@ CREATE TABLE IF NOT EXISTS usuarios (
 ALTER TABLE usuarios
     ADD COLUMN IF NOT EXISTS rol ENUM('admin', 'cliente') NOT NULL DEFAULT 'cliente' AFTER password;
 
+ALTER TABLE productos
+    ADD COLUMN IF NOT EXISTS categoria ENUM('comida', 'bebida') NOT NULL DEFAULT 'comida' AFTER descripcion;
+
 UPDATE usuarios
 SET rol = 'admin'
 WHERE LOWER(email) = 'admin@sanpernil.com';

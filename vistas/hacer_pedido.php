@@ -8,7 +8,10 @@ $esc = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES
 $errorCarga = '';
 try {
     $productos = $conexion->query(
-        'SELECT id, nombre, descripcion, imagen, precio FROM productos WHERE disponible = 1 ORDER BY nombre'
+        'SELECT id, nombre, descripcion, categoria, imagen, precio
+         FROM productos
+         WHERE disponible = 1
+         ORDER BY categoria DESC, nombre'
     )->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
     error_log('Error al cargar productos para pedido: ' . $e->getMessage());
@@ -57,9 +60,17 @@ $mapaLocal = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode(U
 
                 <section class="paso-pedido" data-paso="1">
                     <h2>1. Elige tus sabores</h2>
-                    <div class="productos-cliente">
-                        <?php foreach ($productos as $producto): ?>
-                            <article class="producto-cliente">
+                    <?php
+                    $bebidas = array_values(array_filter($productos, static fn($producto) => ($producto['categoria'] ?? 'comida') === 'bebida'));
+                    $comidas = array_values(array_filter($productos, static fn($producto) => ($producto['categoria'] ?? 'comida') !== 'bebida'));
+                    ?>
+                    <?php foreach ([['Comidas', $comidas], ['Bebidas', $bebidas]] as [$tituloSeccion, $productosSeccion]): ?>
+                        <?php if ($productosSeccion): ?>
+                    <section class="seccion-menu-cliente">
+                        <h3><?php echo $esc($tituloSeccion); ?></h3>
+                        <div class="productos-cliente">
+                        <?php foreach ($productosSeccion as $producto): ?>
+                            <article class="producto-cliente<?php echo ($producto['categoria'] ?? 'comida') === 'bebida' ? ' producto-bebida' : ''; ?>">
                                 <?php if (!empty($producto['imagen'])): ?>
                                     <img src="../<?php echo $esc($producto['imagen']); ?>" alt="<?php echo $esc($producto['nombre']); ?>">
                                 <?php else: ?>
@@ -74,7 +85,10 @@ $mapaLocal = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode(U
                                 </label>
                             </article>
                         <?php endforeach; ?>
-                    </div>
+                        </div>
+                    </section>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
                     <p id="aviso-productos" class="alerta-cliente" aria-live="polite">Elige al menos un producto para continuar.</p>
                     <button class="boton-cliente boton-paso" type="button" data-siguiente="2" hidden>Continuar a entrega</button>
                 </section>
