@@ -1,4 +1,8 @@
 <?php
+/**
+ * Procesa el registro público de nuevos usuarios con rol cliente.
+ * Valida CSRF, formato de correo, longitud de contraseña y evita correos duplicados.
+ */
 require_once __DIR__ . '/../configuraciones/auth.php';
 require_once __DIR__ . '/../configuraciones/conexion.php';
 
@@ -12,9 +16,16 @@ if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
     exit();
 }
 
-$nombre = trim($_POST['nombre'] ?? '');
-$email = mb_strtolower(trim($_POST['email'] ?? ''), 'UTF-8');
+$nombreIngresado = $_POST['nombre'] ?? '';
+$emailIngresado = $_POST['email'] ?? '';
 $password = $_POST['password'] ?? '';
+if (!is_string($nombreIngresado) || !is_string($emailIngresado) || !is_string($password)) {
+    header('Location: ../vistas/registro.php?error=empty');
+    exit();
+}
+
+$nombre = trim($nombreIngresado);
+$email = mb_strtolower(trim($emailIngresado), 'UTF-8');
 
 if ($nombre === '' || $email === '' || $password === '') {
     header('Location: ../vistas/registro.php?error=empty');
@@ -31,6 +42,7 @@ if (mb_strlen($nombre, 'UTF-8') > 150) {
     exit();
 }
 
+// BCRYPT trunca contraseñas mayores a 72 bytes, por eso se limita el máximo permitido
 if (strlen($password) < 8 || strlen($password) > 72) {
     header('Location: ../vistas/registro.php?error=password');
     exit();
@@ -48,6 +60,7 @@ try {
     }
 
     $hash = password_hash($password, PASSWORD_DEFAULT);
+    // Los registros públicos siempre se crean como 'cliente' por seguridad
     $insertar = $conexion->prepare(
         "INSERT INTO usuarios (nombre, email, password, rol)
          VALUES (:nombre, :email, :password, 'cliente')"

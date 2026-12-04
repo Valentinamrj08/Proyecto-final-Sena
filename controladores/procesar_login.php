@@ -1,4 +1,8 @@
 <?php
+/**
+ * Procesa el inicio de sesión de clientes y administradores.
+ * Valida método POST, token CSRF, credenciales con hash seguro y regenera la sesión.
+ */
 require_once __DIR__ . '/../configuraciones/auth.php';
 require_once __DIR__ . '/../configuraciones/conexion.php';
 
@@ -12,8 +16,14 @@ if (!validarTokenCsrf($_POST['csrf_token'] ?? null)) {
     exit();
 }
 
-$email = mb_strtolower(trim($_POST['email'] ?? ''), 'UTF-8');
+$emailIngresado = $_POST['email'] ?? '';
 $password = $_POST['password'] ?? '';
+if (!is_string($emailIngresado) || !is_string($password)) {
+    header('Location: ../vistas/login.php?error=empty');
+    exit();
+}
+
+$email = mb_strtolower(trim($emailIngresado), 'UTF-8');
 
 if ($email === '' || $password === '') {
     header('Location: ../vistas/login.php?error=empty');
@@ -21,6 +31,7 @@ if ($email === '' || $password === '') {
 }
 
 try {
+    // Busca la cuenta normalizando el correo para evitar duplicados por mayúsculas o espacios
     $consulta = $conexion->prepare(
         'SELECT id, nombre, email, password, rol
          FROM usuarios
@@ -35,6 +46,7 @@ try {
         exit();
     }
 
+    // Actualiza el hash automáticamente si PHP recomienda un algoritmo o costo más reciente
     if (password_needs_rehash($usuario['password'], PASSWORD_DEFAULT)) {
         $actualizar = $conexion->prepare('UPDATE usuarios SET password = :password WHERE id = :id');
         $actualizar->execute([
@@ -43,6 +55,7 @@ try {
         ]);
     }
 
+    // Regenera el ID de sesión y el token CSRF tras autenticar para prevenir fijación de sesión
     session_regenerate_id(true);
     $_SESSION['usuario_id'] = (int) $usuario['id'];
     $_SESSION['usuario_nombre'] = $usuario['nombre'];
