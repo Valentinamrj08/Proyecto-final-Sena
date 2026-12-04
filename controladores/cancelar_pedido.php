@@ -1,4 +1,8 @@
 <?php
+/**
+ * Permite al cliente autenticado cancelar un pedido propio mientras siga pendiente.
+ * Actualiza el estado y deja constancia en el historial dentro de una transacción.
+ */
 require_once __DIR__ . '/../configuraciones/auth.php';
 exigirRol('cliente', '../vistas/');
 
@@ -22,6 +26,7 @@ require_once __DIR__ . '/../configuraciones/conexion.php';
 
 try {
     $conexion->beginTransaction();
+    // Solo cancela si el pedido pertenece al cliente actual y aún está pendiente
     $cancelar = $conexion->prepare(
         "UPDATE pedidos
          SET estado = 'cancelado'

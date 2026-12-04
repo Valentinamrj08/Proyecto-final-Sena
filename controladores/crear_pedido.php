@@ -1,4 +1,9 @@
 <?php
+/**
+ * Registra un nuevo pedido del cliente autenticado.
+ * Valida datos de contacto, entrega, método de pago y cantidades; calcula el total
+ * con precios reales de la base de datos y guarda pedido, historial y detalle en transacción.
+ */
 require_once __DIR__ . '/../configuraciones/auth.php';
 require_once __DIR__ . '/../configuraciones/pedidos.php';
 exigirRol('cliente', '../vistas/');
@@ -42,6 +47,7 @@ if (!is_array($seleccion) || !$seleccion) {
     exit();
 }
 
+// Filtra productos seleccionados con cantidades válidas (máximo 20 unidades por producto)
 $cantidades = [];
 foreach ($seleccion as $productoId => $cantidad) {
     $productoId = filter_var($productoId, FILTER_VALIDATE_INT);
@@ -76,6 +82,7 @@ try {
     $total = 0;
     $costoDomicilio = $tipoEntrega === 'domicilio' ? COSTO_DOMICILIO_COP : 0;
 
+    // Consulta cada precio desde la base de datos para evitar manipulación desde el formulario
     foreach ($cantidades as $productoId => $cantidad) {
         $productoConsulta->execute(['id' => $productoId]);
         $producto = $productoConsulta->fetch(PDO::FETCH_ASSOC);
@@ -115,6 +122,7 @@ try {
         'usuario_id' => $_SESSION['usuario_id'],
     ]);
 
+    // Guarda el precio unitario vigente al momento de la compra en el detalle
     $crearDetalle = $conexion->prepare(
         'INSERT INTO detalle_pedido (pedido_id, producto_id, cantidad, precio_unitario)
          VALUES (:pedido_id, :producto_id, :cantidad, :precio_unitario)'

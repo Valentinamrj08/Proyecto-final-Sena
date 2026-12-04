@@ -1,4 +1,9 @@
 <?php
+/**
+ * Controlador central de acciones administrativas (requiere rol 'admin' y token CSRF).
+ * Gestiona productos (crear, editar, imagen y disponibilidad), estados de pedidos,
+ * estados de pago y moderación de reseñas.
+ */
 require_once __DIR__ . '/../configuraciones/auth.php';
 exigirRol('admin', '../vistas/');
 
@@ -19,11 +24,20 @@ $accion = $_POST['accion'] ?? '';
 $imagenNueva = null;
 
 try {
+    // --- Gestión de productos ---
     if ($accion === 'crear_producto') {
-        $nombre = trim($_POST['nombre'] ?? '');
-        $descripcion = trim($_POST['descripcion'] ?? '');
+        $nombreIngresado = $_POST['nombre'] ?? '';
+        $descripcionIngresada = $_POST['descripcion'] ?? '';
+        $categoria = $_POST['categoria'] ?? 'comida';
         $precio = filter_var($_POST['precio'] ?? null, FILTER_VALIDATE_INT);
 
+        if (!is_string($nombreIngresado) || !is_string($descripcionIngresada)
+            || !in_array($categoria, ['comida', 'bebida'], true)) {
+            throw new InvalidArgumentException('Datos inválidos de producto.');
+        }
+
+        $nombre = trim($nombreIngresado);
+        $descripcion = trim($descripcionIngresada);
         if ($nombre === '' || mb_strlen($nombre, 'UTF-8') > 150
             || mb_strlen($descripcion, 'UTF-8') > 1000
             || $precio === false || $precio < 1 || $precio > 99999999) {
@@ -32,15 +46,17 @@ try {
 
         $imagenNueva = guardarImagenProducto($_FILES['imagen'] ?? []);
         $insertar = $conexion->prepare(
-            'INSERT INTO productos (nombre, descripcion, imagen, precio)
-             VALUES (:nombre, :descripcion, :imagen, :precio)'
+            'INSERT INTO productos (nombre, descripcion, categoria, imagen, precio)
+             VALUES (:nombre, :descripcion, :categoria, :imagen, :precio)'
         );
         $insertar->execute([
             'nombre' => $nombre,
             'descripcion' => $descripcion,
+            'categoria' => $categoria,
             'imagen' => $imagenNueva,
             'precio' => $precio,
         ]);
+        // Evita borrar la imagen en el catch si la inserción en BD ya fue exitosa
         $imagenNueva = null;
         header('Location: ../vistas/admin.php?resultado=producto');
         exit();
@@ -50,10 +66,12 @@ try {
         $productoId = filter_var($_POST['producto_id'] ?? null, FILTER_VALIDATE_INT);
         $nombreIngresado = $_POST['nombre'] ?? '';
         $descripcionIngresada = $_POST['descripcion'] ?? '';
+        $categoria = $_POST['categoria'] ?? 'comida';
         $precio = filter_var($_POST['precio'] ?? null, FILTER_VALIDATE_INT);
 
         if ($productoId === false || $productoId < 1
-            || !is_string($nombreIngresado) || !is_string($descripcionIngresada)) {
+            || !is_string($nombreIngresado) || !is_string($descripcionIngresada)
+            || !in_array($categoria, ['comida', 'bebida'], true)) {
             throw new InvalidArgumentException('Datos inválidos de producto.');
         }
 
@@ -73,12 +91,13 @@ try {
 
         $actualizar = $conexion->prepare(
             'UPDATE productos
-             SET nombre = :nombre, descripcion = :descripcion, precio = :precio
+             SET nombre = :nombre, descripcion = :descripcion, categoria = :categoria, precio = :precio
              WHERE id = :id'
         );
         $actualizar->execute([
             'nombre' => $nombre,
             'descripcion' => $descripcion,
+            'categoria' => $categoria,
             'precio' => $precio,
             'id' => $productoId,
         ]);
@@ -121,6 +140,7 @@ try {
         exit();
     }
 
+    // --- Gestión de pedidos y pagos ---
     if ($accion === 'actualizar_pedido') {
         $pedidoId = filter_var($_POST['pedido_id'] ?? null, FILTER_VALIDATE_INT);
         $estado = $_POST['estado'] ?? '';
@@ -138,6 +158,7 @@ try {
             throw new InvalidArgumentException('El pedido no existe.');
         }
 
+        // Solo inserta en el historial cuando el estado realmente cambia
         if ($estadoAnterior !== $estado) {
             $actualizar = $conexion->prepare('UPDATE pedidos SET estado = :estado WHERE id = :id');
             $actualizar->execute(['estado' => $estado, 'id' => $pedidoId]);
@@ -175,6 +196,7 @@ try {
         exit();
     }
 
+    // --- Moderación de reseñas ---
     if ($accion === 'moderar_resena') {
         $resenaId = filter_var($_POST['resena_id'] ?? null, FILTER_VALIDATE_INT);
         $estadoResena = $_POST['estado_resena'] ?? '';
