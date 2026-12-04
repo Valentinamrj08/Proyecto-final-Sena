@@ -1,4 +1,8 @@
 <?php
+/**
+ * Guarda o reenvía la reseña de un pedido entregado perteneciente al cliente.
+ * Bloquea el registro del pedido durante la transacción para evitar reseñas duplicadas.
+ */
 require_once __DIR__ . '/../configuraciones/auth.php';
 exigirRol('cliente', '../vistas/');
 
@@ -36,6 +40,7 @@ require_once __DIR__ . '/../configuraciones/conexion.php';
 
 try {
     $conexion->beginTransaction();
+    // Bloquea la fila del pedido para verificar su estado de forma segura bajo concurrencia
     $buscarPedido = $conexion->prepare(
         'SELECT estado FROM pedidos
          WHERE id = :pedido_id AND usuario_id = :usuario_id
@@ -64,6 +69,7 @@ try {
     ]);
     $resena = $buscarResena->fetch(PDO::FETCH_ASSOC);
 
+    // Solo permite volver a enviar una reseña si la anterior fue rechazada en moderación
     if ($resena && $resena['estado'] !== 'rechazada') {
         $conexion->rollBack();
         header('Location: ../vistas/ver_pedido.php?id=' . $pedidoId . '&resultado=resena_existente');
