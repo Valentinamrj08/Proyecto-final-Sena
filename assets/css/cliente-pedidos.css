@@ -389,6 +389,16 @@ body {
     gap: 14px;
 }
 
+.seccion-menu-cliente {
+    margin-top: 22px;
+}
+
+.seccion-menu-cliente > h3 {
+    margin: 0 0 12px;
+    color: var(--primary-red);
+    font-size: 1.45rem;
+}
+
 .producto-cliente {
     padding: 16px;
     border: 1px solid var(--border-light);
@@ -407,6 +417,11 @@ body {
     background: #eee8dd;
     object-fit: cover;
     color: var(--text-muted);
+}
+
+.producto-bebida img {
+    background: #f3ede4;
+    object-fit: contain;
 }
 
 .producto-cliente h3 {

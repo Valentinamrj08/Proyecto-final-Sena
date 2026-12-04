@@ -15,7 +15,7 @@ $pedidosCancelados = [];
 
 try {
     $productos = $conexion->query(
-        'SELECT id, nombre, descripcion, imagen, precio, disponible FROM productos ORDER BY nombre'
+        'SELECT id, nombre, descripcion, categoria, imagen, precio, disponible FROM productos ORDER BY nombre'
     )->fetchAll(PDO::FETCH_ASSOC);
     $clientesAdmin = $conexion->query(
         "SELECT u.id, u.nombre, u.email,
@@ -527,6 +527,12 @@ $esc = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES
             <input type="hidden" name="accion" value="crear_producto">
             <label>Nombre<input name="nombre" maxlength="150" required></label>
             <label>Descripción<textarea name="descripcion" maxlength="1000" rows="2"></textarea></label>
+            <label>Categoría
+                <select name="categoria" required>
+                    <option value="comida">Comida</option>
+                    <option value="bebida">Bebida</option>
+                </select>
+            </label>
             <label>Precio (COP)<input name="precio" type="number" min="1" max="99999999" step="1" required></label>
             <label>Foto (JPG, PNG o WEBP)<input name="imagen" type="file" accept="image/jpeg,image/png,image/webp" required></label>
             <button type="submit">Guardar</button>
@@ -561,6 +567,12 @@ $esc = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES
                             </label>
                             <label>Descripción
                                 <textarea name="descripcion" maxlength="1000" rows="2"><?php echo $esc($producto['descripcion']); ?></textarea>
+                            </label>
+                            <label>Categoría
+                                <select name="categoria" required>
+                                    <option value="comida" <?php echo ($producto['categoria'] ?? 'comida') === 'comida' ? 'selected' : ''; ?>>Comida</option>
+                                    <option value="bebida" <?php echo ($producto['categoria'] ?? 'comida') === 'bebida' ? 'selected' : ''; ?>>Bebida</option>
+                                </select>
                             </label>
                             <label>Precio (COP)
                                 <input name="precio" type="number" min="1" max="99999999" step="1" value="<?php echo (int) $producto['precio']; ?>" required>

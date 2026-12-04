@@ -22,7 +22,10 @@ if ($email === '' || $password === '') {
 
 try {
     $consulta = $conexion->prepare(
-        'SELECT id, nombre, email, password, rol FROM usuarios WHERE email = :email LIMIT 1'
+        'SELECT id, nombre, email, password, rol
+         FROM usuarios
+         WHERE LOWER(TRIM(email)) = :email
+         LIMIT 1'
     );
     $consulta->execute(['email' => $email]);
     $usuario = $consulta->fetch(PDO::FETCH_ASSOC);

@@ -22,22 +22,25 @@ try {
     if ($accion === 'crear_producto') {
         $nombre = trim($_POST['nombre'] ?? '');
         $descripcion = trim($_POST['descripcion'] ?? '');
+        $categoria = $_POST['categoria'] ?? 'comida';
         $precio = filter_var($_POST['precio'] ?? null, FILTER_VALIDATE_INT);
 
         if ($nombre === '' || mb_strlen($nombre, 'UTF-8') > 150
             || mb_strlen($descripcion, 'UTF-8') > 1000
+            || !in_array($categoria, ['comida', 'bebida'], true)
             || $precio === false || $precio < 1 || $precio > 99999999) {
             throw new InvalidArgumentException('Datos inválidos de producto.');
         }
 
         $imagenNueva = guardarImagenProducto($_FILES['imagen'] ?? []);
         $insertar = $conexion->prepare(
-            'INSERT INTO productos (nombre, descripcion, imagen, precio)
-             VALUES (:nombre, :descripcion, :imagen, :precio)'
+            'INSERT INTO productos (nombre, descripcion, categoria, imagen, precio)
+             VALUES (:nombre, :descripcion, :categoria, :imagen, :precio)'
         );
         $insertar->execute([
             'nombre' => $nombre,
             'descripcion' => $descripcion,
+            'categoria' => $categoria,
             'imagen' => $imagenNueva,
             'precio' => $precio,
         ]);
@@ -50,10 +53,12 @@ try {
         $productoId = filter_var($_POST['producto_id'] ?? null, FILTER_VALIDATE_INT);
         $nombreIngresado = $_POST['nombre'] ?? '';
         $descripcionIngresada = $_POST['descripcion'] ?? '';
+        $categoria = $_POST['categoria'] ?? 'comida';
         $precio = filter_var($_POST['precio'] ?? null, FILTER_VALIDATE_INT);
 
         if ($productoId === false || $productoId < 1
-            || !is_string($nombreIngresado) || !is_string($descripcionIngresada)) {
+            || !is_string($nombreIngresado) || !is_string($descripcionIngresada)
+            || !in_array($categoria, ['comida', 'bebida'], true)) {
             throw new InvalidArgumentException('Datos inválidos de producto.');
         }
 
@@ -73,12 +78,13 @@ try {
 
         $actualizar = $conexion->prepare(
             'UPDATE productos
-             SET nombre = :nombre, descripcion = :descripcion, precio = :precio
+             SET nombre = :nombre, descripcion = :descripcion, categoria = :categoria, precio = :precio
              WHERE id = :id'
         );
         $actualizar->execute([
             'nombre' => $nombre,
             'descripcion' => $descripcion,
+            'categoria' => $categoria,
             'precio' => $precio,
             'id' => $productoId,
         ]);
